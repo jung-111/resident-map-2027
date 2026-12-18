@@ -34,8 +34,6 @@ button{cursor:pointer}
 #map .pin.na rect{stroke:var(--grey)}
 #map .pin.on rect{stroke:var(--bg)}
 #map .pin:hover rect,#map .pin:focus-visible rect{stroke:var(--ink)}
-#map line.leg{stroke:var(--ink);stroke-width:1.2;opacity:.45}
-#map circle.dot{fill:var(--ink)}
 #map .clu circle{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
 #map .clu circle.halo{fill:var(--ink);opacity:.15;stroke:0}
 #map .clu:hover circle:not(.halo),#map .clu:focus-visible circle:not(.halo){fill:var(--blue)}
@@ -49,6 +47,11 @@ button{cursor:pointer}
 .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .key i.c{background:var(--ink);width:11px;height:11px;vertical-align:-1px}
 .key{flex-wrap:wrap;max-width:calc(100% - 32px)}
+#pop{position:absolute;display:none;z-index:5;background:var(--bg);border-radius:12px;box-shadow:0 6px 24px rgb(0 0 0/.18);padding:6px;min-width:220px;max-width:280px}
+#pop .ph{font-size:12px;color:var(--mute);padding:6px 10px 4px}
+#pop button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:none;padding:10px;border-radius:8px;font:500 14px "Pretendard",sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+#pop button:hover,#pop button:focus-visible{background:var(--card,rgb(0 0 0/.05))}
+#pop b{font-weight:700;color:var(--mute)}#pop b.up{color:var(--blue)}#pop b.down{color:var(--orange)}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap}
 
 aside{overflow:auto;padding:20px 28px 40px}
@@ -127,6 +130,7 @@ h3{font-size:15px;font-weight:700;margin:28px 0 6px}
     <div class="zoom" id="zoom"></div>
     <div class="key" id="key"></div>
     <div id="tip"></div>
+    <div id="pop" role="dialog" aria-label="같은 위치의 병원"></div>
     <div class="hint">두 손가락으로 확대·이동</div>
   </div>
   <aside>
@@ -409,8 +413,9 @@ const list=()=>H.filter(h=>quota(h)>0&&(S.reg==='전체'||h.reg===S.reg)&&(!S.q|
 /* map */
 const svg=d3.select('#map'),g=svg.append('g'),gP=g.append('g'),gM=svg.append('g');
 let proj,T=d3.zoomIdentity,geo;
-const zoom=d3.zoom().scaleExtent([1,40]).filter(e=>e.type==='touchstart'?e.touches.length>1:(!e.ctrlKey||e.type==='wheel')&&!e.button).on('zoom',e=>{T=e.transform;g.attr('transform',T);marks();});
+const zoom=d3.zoom().scaleExtent([1,40]).filter(e=>e.type==='touchstart'?e.touches.length>1:(!e.ctrlKey||e.type==='wheel')&&!e.button).on('zoom',e=>{if(e.sourceEvent)hidePop();T=e.transform;g.attr('transform',T);marks();});
 svg.call(zoom);
+svg.on('click.pop',e=>{if(!e.target.closest('.clu'))hidePop();});
 Promise.resolve(window.KOREA_GEO).then(j=>{geo=j;fit();});
 function fit(){
   if(!geo)return;const n=svg.node(),w=n.clientWidth,h=n.clientHeight;
@@ -428,10 +433,11 @@ const tw=t=>[...t].reduce((a,c)=>a+(/[가-힣]/.test(c)?12.5:7.4),0);
 const pinFill=d=>S.sel===d.key?'var(--ink)':S.view!=='R'?'var(--blue)':d.rate==null?'var(--pin)':d.rate>=1?'var(--blue)':'var(--orange)';
 const pinInk=d=>S.sel===d.key?'var(--bg)':S.view==='R'&&d.rate==null?'var(--ink)':'#fff';
 // 화면 거리 기준으로 가까운 병원을 묶는다 (지도 서비스의 마커 클러스터링)
+const R0=()=>innerWidth<600?40:46;
 function groups(data){
-  const R=innerWidth<600?40:46,pts=data.map(d=>({d,x:T.applyX(d.x),y:T.applyY(d.y)}));
+  const R=R0(),pts=data.map(d=>({d,x:T.applyX(d.x),y:T.applyY(d.y)}));
   pts.sort((a,b)=>quota(b.d)-quota(a.d));
-  const used=new Set(),out=[],sel=T.k<SPIDER_K?pts.find(p=>p.d.key===S.sel):null;
+  const used=new Set(),out=[],sel=T.k<DEEP_K?pts.find(p=>p.d.key===S.sel):null;
   if(sel)used.add(sel);
   for(const p of pts){
     if(used.has(p))continue;used.add(p);const m=[p];
@@ -443,24 +449,22 @@ function groups(data){
 }
 function showTip(e,text){const b=mapbox.getBoundingClientRect();tip.style.display='block';tip.style.left=e.clientX-b.left+12+'px';tip.style.top=e.clientY-b.top+12+'px';tip.textContent=text;}
 function hideTip(){tip.style.display='none';}
-const SPIDER_K=14;
+const pop=document.getElementById('pop');
+function showPop(arr,x,y){
+  arr=[...arr].sort((a,b)=>quota(b)-quota(a));
+  pop.innerHTML=`<div class="ph">이 위치의 병원 ${arr.length}곳</div>`+arr.map(d=>`<button data-k="${esc(d.key)}"><span>${esc(d.name)}</span><b class="${S.view==='R'&&d.rate!=null?(d.rate>=1?'up':'down'):''}">${pinText(d)}</b></button>`).join('');
+  pop.style.display='block';
+  const W=mapbox.clientWidth,Hh=mapbox.clientHeight,w=pop.offsetWidth,h=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(W-w-8,x-w/2))+'px';
+  pop.style.top=(y-h-24>8?y-h-24:Math.min(Hh-h-8,y+24))+'px';
+}
+function hidePop(){pop.style.display='none';}
+document.getElementById('pop').onclick=e=>{const b=e.target.closest('button');if(!b)return;hidePop();open(b.dataset.k,false);};
+const DEEP_K=14; // 이 이상 확대해도 묶여 있으면 실제로 거의 같은 자리
 function marks(){
   if(!proj)return;
   gM.selectAll('*').remove();
-  let gs=groups(list());const boxes=[];
-  // 충분히 확대했는데도 겹치는 병원은 묶지 않고 둥글게 펼친다 (스파이더파이)
-  if(T.k>=SPIDER_K){
-    const out=[];
-    for(const m of gs){
-      if(m.length===1){out.push(m);continue;}
-      const cx=d3.mean(m,p=>p.x),cy=d3.mean(m,p=>p.y),rr=26+m.length*7;
-      m.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/m.length;p.ox=p.x;p.oy=p.y;p.x=cx+rr*Math.cos(a);p.y=cy+rr*Math.sin(a);
-        gM.append('line').attr('class','leg').attr('x1',p.ox).attr('y1',p.oy).attr('x2',p.x).attr('y2',p.y);
-        gM.append('circle').attr('class','dot').attr('cx',p.ox).attr('cy',p.oy).attr('r',3);
-        out.push([p]);});
-    }
-    gs=out;
-  }
+  const gs=groups(list()),boxes=[];
   for(const m of gs){
     if(m.length>1){
       const cx=d3.mean(m,p=>p.x),cy=d3.mean(m,p=>p.y),r=14+Math.min(8,m.length*.6);
@@ -470,7 +474,9 @@ function marks(){
       el.append('circle').attr('r',r);
       el.append('text').attr('dy','.35em').text(m.length);
       const names=m.map(p=>p.d.name);
-      const go=()=>{hideTip();zoomTo(m.map(p=>p.d),SPIDER_K);};
+      const far=d3.max(m,p=>d3.max(m,q=>Math.hypot(p.d.x-q.d.x,p.d.y-q.d.y)));
+      const stuck=T.k>=DEEP_K||far*40<R0();
+      const go=()=>{hideTip();stuck?showPop(m.map(p=>p.d),cx,cy):zoomTo(m.map(p=>p.d),DEEP_K);};
       el.on('click',go).on('keydown',e=>{if(e.key==='Enter')go();})
         .on('mousemove',e=>showTip(e,names.slice(0,4).join(', ')+(names.length>4?` 외 ${names.length-4}곳`:'')))
         .on('mouseleave',hideTip);
