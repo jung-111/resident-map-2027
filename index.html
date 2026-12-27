@@ -23,7 +23,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
 .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,560px);height:100vh}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}#mapbox{height:58vh}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}#mapbox{height:58vh}#map{touch-action:pan-y}}
 
 #mapbox{position:relative;background:var(--sea)}
 #map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
@@ -74,14 +74,30 @@ select.pill{appearance:none;padding-right:30px;background:var(--bg) url("data:im
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:600px){
   .grid{gap:8px}.item{padding:12px}.big{font-size:21px}.big.dim{font-size:15px}.nums{gap:12px;font-size:14px}
-  #map{touch-action:pan-y}#mapbox{height:52vh}
+  #mapbox{height:52vh}
   .zoom{left:8px;right:8px;top:8px;overflow-x:auto;scrollbar-width:none}.zoom button{flex:none;padding:0 10px}
   .key{left:8px;bottom:8px;gap:9px;font-size:11px;padding:6px 9px;flex-wrap:nowrap;white-space:nowrap}.key i{margin-right:3px}
   .figs{gap:10px}.figs b{font-size:22px}
   .dl{column-gap:16px}}
 @media(max-width:330px){.grid{grid-template-columns:minmax(0,1fr)}}
-.hint{display:none}
-@media(max-width:600px) and (pointer:coarse){.hint{display:block;position:absolute;right:10px;top:60px;font-size:11px;color:var(--mute)}}
+#big,#zz,#card{display:none}
+.mb{border:0;border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.18);font-weight:600;font-size:14px;min-height:44px;padding:0 14px}
+@media(max-width:900px){
+  #big{display:block;position:absolute;right:8px;top:62px;z-index:3}
+  html.full{overflow:hidden}
+  .full #mapbox{position:fixed;inset:0;height:100vh;height:100dvh;z-index:20;overscroll-behavior:none}
+  .full #map{touch-action:none}
+  .full #big{top:8px;width:44px;padding:0;font-size:18px}
+  .full .zoom{left:8px;right:60px;top:8px;overflow-x:auto;scrollbar-width:none}.full .zoom button{flex:none}
+  .full #zz{display:grid;position:absolute;right:8px;top:62px;z-index:3;gap:6px}
+  .full #zz button{width:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation}
+  .full #card.on{display:block;position:absolute;left:8px;right:8px;bottom:8px;z-index:4;background:var(--bg);border-radius:16px;padding:16px;box-shadow:0 4px 24px rgb(0 0 0/.28)}
+  .full .key:has(~#card.on){display:none}}
+#card h2{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin:2px 44px 0 0}
+#card .cx{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--mute)}
+#card .cf{display:flex;gap:28px;margin:12px 0 14px}
+#card .cf b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}#card .cf span{font-size:12px;color:var(--mute)}
+#card .go{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700}
 .item{background:var(--soft);border:0;border-radius:12px;padding:14px 14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
 .item:hover{background:var(--soft2)}
 .item.on{background:var(--ink);color:var(--bg)}
@@ -170,7 +186,9 @@ h3{font-size:15px;font-weight:700;margin:28px 0 6px}
     <div class="key" id="key"></div>
     <div id="tip"></div>
     <div id="pop" role="dialog" aria-label="같은 위치의 병원"></div>
-    <div class="hint">두 손가락으로 확대·이동</div>
+    <button class="mb" id="big">지도 크게 보기</button>
+    <div id="zz"><button class="mb" data-z="2" aria-label="확대">+</button><button class="mb" data-z="0.5" aria-label="축소">−</button></div>
+    <div id="card" role="region" aria-label="선택한 병원" aria-live="polite"></div>
   </div>
   <aside>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="병원 이름 검색" aria-label="병원 이름 검색"></label>
@@ -369,6 +387,8 @@ window.SRC = {
   "mgo":["메디게이트뉴스 · 산부인과 지원 결과 (2026-12-10)","https://www.medigatenews.com/news/2012848698"],
   "mgc":["메디게이트뉴스 · 조선대병원 필수과 (2026-12)","https://www.medigatenews.com/news/532913924"],
   "sbs":["SBS · 경남 상급종합병원 3곳 (2026-12-27)","https://news.sbs.co.kr/news/endPage.do?news_id=N1008910970"],
+  "bs":["부산일보 · 부산 5개 대학병원 필수과 (2026-12-08)","https://www.busan.com/view/busan/view.php?code=2026120818285256418"],
+  "gov":["청년의사 · 보건복지부 전기모집 결과 (2026-12-08)","https://www.docdocdoc.co.kr/news/articleView.html?idxno=3045299"],
   "med":["교육플러스 · 의대 정원 배정안(2024학년도 정원 포함)","https://www.edpl.co.kr/news/articleView.html?idxno=20032"],
   "med2":["대한민국 정책브리핑 · 의대 정원 배정 결과 (2024-03-20)","https://www.korea.kr/news/customizedNewsView.do?newsId=148927228"],
   "o1":["가톨릭중앙의료원 · 전공의 출신교 현황","https://ir.cmc.or.kr/recruit/resident/sub2_6"],
@@ -377,12 +397,12 @@ window.SRC = {
   "o4":["메디파나뉴스 · 서울아산병원 전공의 출신학교 (2014-12)","https://www.medipana.com/news/articleView.html?idxno=159531"],
   "o5":["병원신문 · 의대 졸업생 인턴 수련 권역 (2014~2023년)","https://www.khanews.com/news/articleView.html?idxno=226560"]
 };
-// 과별 지원자: 병원 → 과목 → [지원자, 출처, 기사상 모집인원(공고 정원과 다를 때만), 1이면 기사 지원율×정원으로 계산]
+// 과별 지원자: 병원 → 과목 → [지원자, 출처, 기사상 모집인원(공고 정원과 다를 때만), 1이면 기사 지원율이나 지역 합계로 계산]
 window.DAPPLY = {
   "강원대":{"마취통증":[5,"kd"],"안":[3,"kd"],"정신건강":[6,"kd"],"정형외":[2,"kd"],"내":[3,"kd"],"소아청소년":[0,"kd"],"외":[0,"kd"],"신경":[0,"kd"],"응급":[1,"mgem"],"산부인":[2,"mgo"]},
   "경북대":{"내":[5,"kd"],"소아청소년":[0,"kd"],"심장혈관흉부외":[0,"kd"],"가정":[0,"kd"],"응급":[3,"mgem"],"외":[1,"mi"],"산부인":[2,"mi"],"마취통증":[11,"mi"],"정신건강":[7,"mi"]},
   "충북대":{"내":[2,"kd"],"소아청소년":[0,"kd"],"외":[0,"kd"],"심장혈관흉부외":[0,"kd"],"가정":[0,"kd"],"응급":[4,"mgem"],"산부인":[2,"mgo"]},
-  "부산대":{"내":[7,"kd"],"소아청소년":[0,"kd"],"가정":[0,"kd"],"응급":[2,"mgem"],"심장혈관흉부외":[2,"dc"],"재활":[6,"dm9"]},
+  "부산대":{"내":[7,"kd"],"소아청소년":[0,"kd"],"가정":[0,"kd"],"응급":[2,"mgem"],"심장혈관흉부외":[2,"dc"],"재활":[6,"dm9"],"산부인":[2,"bs"]},
   "충남대":{"내":[8,"kd"],"소아청소년":[0,"kd"],"가정":[0,"kd"],"심장혈관흉부외":[1,"dc"],"산부인":[4,"mgo"],"재활":[6,"dm9"],"마취통증":[11,"dm9",0,1]},
   "제주대":{"내":[1,"kd"],"소아청소년":[0,"kd"],"응급":[0,"kd"]},
   "인하대":{"내":[2,"kg",5],"소아청소년":[0,"dcp"]},
@@ -393,7 +413,7 @@ window.DAPPLY = {
   "연세대세브란스":{"내":[28,"mg5"],"외":[17,"mg5"],"산부인":[5,"mg5"],"소아청소년":[6,"mg5"],"응급":[6,"mg5"],"신경":[5,"mg5"],"신경외":[5,"mg5"],"심장혈관흉부외":[4,"mg5"],"성형외":[11,"dm5"],"핵":[0,"dm5"],"가정":[6,"dc"],"마취통증":[18,"dc"],"방사선종양학":[3,"dc"],"병리":[2,"dc"],"비뇨":[5,"dc"],"안":[3,"dc"],"영상":[7,"dc"],"이비인후":[5,"dc"],"재활":[8,"dc"],"정신건강":[7,"dc"],"정형외":[13,"dc"],"직업환경":[1,"dc"],"진단검사":[2,"dc"],"피부":[4,"dc"]},
   "서울아산":{"내":[22,"mg5"],"외":[12,"mg5"],"산부인":[7,"mg5"],"소아청소년":[12,"mg5"],"응급":[2,"mg5"],"신경":[4,"mg5"],"심장혈관흉부외":[8,"mg5"],"핵":[0,"dm5"],"가정":[2,"dc"],"마취통증":[10,"dc"],"방사선종양학":[1,"dc"],"병리":[2,"dc"],"비뇨":[2,"dc"],"성형외":[5,"dc"],"신경외":[2,"dc"],"안":[6,"dc"],"영상":[7,"dc"],"이비인후":[4,"dc"],"재활":[7,"dc"],"정신건강":[6,"dc"],"정형외":[8,"dc"],"진단검사":[4,"dc"],"피부":[3,"dc"]},
   "서울대":{"내":[21,"mg5"],"외":[13,"mg5"],"산부인":[8,"mg5"],"소아청소년":[14,"mg5"],"응급":[4,"mg5"],"신경":[4,"mg5"],"심장혈관흉부외":[7,"mg5"],"가정":[9,"dc"],"마취통증":[13,"dc"],"방사선종양학":[2,"dc"],"병리":[6,"dc"],"비뇨":[5,"dc"],"성형외":[3,"dc"],"신경외":[5,"dc"],"안":[8,"dc"],"영상":[9,"dc"],"이비인후":[4,"dc"],"재활":[9,"dc"],"정신건강":[8,"dc"],"정형외":[15,"dc"],"진단검사":[2,"dc"],"피부":[4,"dc"],"핵":[2,"dc"]},
-  "동아대":{"응급":[0,"mgem"]},
+  "동아대":{"응급":[0,"mgem"],"내":[4,"bs"],"산부인":[0,"bs"],"소아청소년":[0,"bs"],"심장혈관흉부외":[0,"bs"]},
   "울산대":{"응급":[0,"mgem"],"산부인":[0,"mgo"]},
   "원광대":{"응급":[0,"mgem"],"내":[0,"dc"],"소아청소년":[0,"dcp"],"외":[0,"dm8"],"산부인":[0,"dm8"],"심장혈관흉부외":[0,"dm8"]},
   "대구가톨릭대":{"응급":[0,"mgem"],"소아청소년":[0,"dcp"],"내":[1,"mi"],"외":[0,"mi"],"산부인":[0,"mi"],"심장혈관흉부외":[0,"mi"],"안":[4,"mi"],"정신건강":[4,"mi"]},
@@ -404,19 +424,19 @@ window.DAPPLY = {
   "국민건강보험공단일산":{"응급":[0,"mgem"]},
   "광명성애":{"응급":[0,"mgem"]},
   "순천향대천안":{"응급":[1,"mgem"],"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"],"산부인":[2,"mgo"]},
-  "전남대":{"응급":[4,"mgem"]},
+  "전남대":{"응급":[4,"mgem"],"심장혈관흉부외":[0,"gov",0,1]},
   "조선대":{"응급":[2,"mgem"],"소아청소년":[0,"dcp"],"내":[1,"mgc"],"산부인":[0,"mgc"],"외":[1,"mgc"],"안":[6,"dm8",0,1],"성형외":[3,"dm8",0,1]},
-  "양산부산대":{"응급":[3,"mgem"],"심장혈관흉부외":[2,"dc"],"소아청소년":[1,"dcp"],"산부인":[0,"sbs"],"마취통증":[7,"dm9",0,1]},
+  "양산부산대":{"응급":[3,"mgem"],"심장혈관흉부외":[2,"dc"],"소아청소년":[1,"dcp"],"산부인":[0,"sbs"],"마취통증":[7,"dm9",0,1],"내":[2,"bs"]},
   "칠곡경북대":{"응급":[4,"mgem"],"소아청소년":[4,"dcp"],"산부인":[1,"mi"]},
   "전북대":{"응급":[4,"mgem"],"심장혈관흉부외":[0,"dc"],"소아청소년":[1,"dcp"],"산부인":[3,"mgo"],"안":[7,"dm8"],"마취통증":[7,"dm9",0,1],"재활":[5,"dm9",0,1]},
   "연세대원주세브란스기독":{"응급":[5,"mgem"],"심장혈관흉부외":[1,"dc"],"소아청소년":[2,"dcp"]},
-  "고신대복음":{"내":[0,"dc"],"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"]},
+  "고신대복음":{"내":[0,"dc"],"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"],"산부인":[1,"bs"]},
   "부산성모":{"내":[0,"dc"],"소아청소년":[0,"dcp"]},
   "인제대부산백":{"내":[0,"dc"],"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"],"산부인":[3,"mgo"]},
   "건양대":{"심장혈관흉부외":[0,"dc"],"소아청소년":[3,"dcp"]},
   "경상국립대":{"심장혈관흉부외":[0,"dc"],"소아청소년":[1,"dcp"],"산부인":[0,"sbs"]},
   "단국대":{"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"]},
-  "인제대해운대백":{"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"]},
+  "인제대해운대백":{"심장혈관흉부외":[0,"dc"],"소아청소년":[0,"dcp"],"내":[9,"bs"],"산부인":[2,"bs"]},
   "아주대":{"내":[16,"dci"],"소아청소년":[3,"dcp"]},
   "연세대강남세브란스":{"소아청소년":[0,"dcp"]},
   "강동경희대":{"소아청소년":[0,"dcp"]},
@@ -452,7 +472,8 @@ window.DAPPLY = {
   "유성선":{"가정":[2,"dml"]},
   "홍익":{"가정":[1,"dml"]},
   "추":{"가정":[1,"dml"]},
-  "성남시의료원":{"가정":[0,"dml"]}
+  "성남시의료원":{"가정":[0,"dml"]},
+  "창원경상국립대":{"심장혈관흉부외":[0,"gov",0,1]}
 };
 // 병원 전체 전기모집: [기사 모집인원, 지원자, 출처, [다른 집계의 지원자, 출처]]
 window.APPLY = {
@@ -605,7 +626,7 @@ const H=QUOTA.map(([reg,key,rE,rL,iq,note,depts])=>{
 // 의대별 부속·교육·협력병원 정원 합계 ÷ 2024학년도 입학정원
 const SCH=Object.entries(MED).map(([name,[seats,keys]])=>{const hs=keys.map(k=>H.find(h=>h.key===k)),r=d3.sum(hs,h=>h.r),i=d3.sum(hs,h=>h.iq);
   const s={name,full:name.includes(' ')?name.replace(' ','대 ')+' 의대':name+' 의대',seats,hs,r,i,rr:r/seats,ir:i/seats};hs.forEach(h=>h.sch=s);return s;});
-const S={view:'R',reg:'전체',q:'',only:false,sort:'rate',sel:null,dept:null,shown:24};
+const S={view:'R',reg:'전체',q:'',only:false,sort:'rate',sel:null,dept:null,shown:24,full:false};
 const pct=r=>r==null?'—':Math.round(r*1000)/10+'%';
 // 보기: R 레지던트, I 인턴, D 과목별, T 인턴 정원 대비 레지던트 정원(둘 다 뽑는 병원만), U 의대 정원 대비 레지던트 정원
 const quota=h=>S.view==='R'?h.r:S.view==='I'?h.iq:S.view==='D'?(S.dept?h.d[S.dept]?.q||0:h.r):S.view==='U'?(h.sch?h.r:0):h.ratio==null?0:h.r;
@@ -618,18 +639,24 @@ const dap=h=>S.view==='D'&&S.dept?(DAPPLY[h.key]||{})[S.dept]:null; // [지원�
 const list=()=>H.filter(h=>quota(h)>0&&(S.reg==='전체'||h.reg===S.reg)&&(!S.q||h.full.includes(S.q)||h.key.includes(S.q))&&(!S.only||S.view!=='R'||h.rate!=null));
 
 /* map */
-const svg=d3.select('#map'),g=svg.append('g'),gP=g.append('g'),gM=svg.append('g');
+const svg=d3.select('#map'),g=svg.append('g'),gP=g.append('g'),gM=svg.append('g'),gH=svg.append('g').attr('display','none');
 let proj,T=d3.zoomIdentity,geo;
-const zoom=d3.zoom().scaleExtent([1,40]).filter(e=>e.type==='touchstart'?e.touches.length>1:(!e.ctrlKey||e.type==='wheel')&&!e.button).on('zoom',e=>{if(e.sourceEvent)hidePop();T=e.transform;g.attr('transform',T);marks();});
+const zoom=d3.zoom().scaleExtent([1,40]).filter(e=>e.type==='touchstart'?S.full||e.touches.length>1:(!e.ctrlKey||e.type==='wheel')&&!e.button).on('zoom',e=>{if(e.sourceEvent){if(jitter(e.sourceEvent))return;hidePop();}T=e.transform;g.attr('transform',T);marks();});
+// 터치 중에 핀을 다시 그리면 손이 닿은 핀이 사라져 끌기가 끊긴다. 닿은 핀은 숨겨서 남겨 두고, 살짝 떨린 탭은 이동으로 보지 않는다
+let held=null,t0=null;
+svg.node().addEventListener('touchstart',e=>{const t=e.touches[0];held=e.target.closest('.pin,.clu');t0=e.touches.length===1?[t.clientX,t.clientY]:null;gH.selectAll('*').remove();},{capture:true,passive:true});
+const jitter=e=>{if(e.type!=='touchmove'||!t0)return false;const t=e.touches[0];if(e.touches.length===1&&Math.hypot(t.clientX-t0[0],t.clientY-t0[1])<6)return true;t0=null;return false;};
 svg.call(zoom);
-svg.on('click.pop',e=>{if(!e.target.closest('.clu'))hidePop();});
+svg.on('click.pop',e=>{if(!e.target.closest('.clu'))hidePop();if(S.full&&S.sel&&!e.target.closest('.clu,.pin')){S.sel=null;render();}});
 Promise.resolve(window.KOREA_GEO).then(j=>{geo=j;fit();});
 function fit(){
   if(!geo)return;const n=svg.node(),w=n.clientWidth,h=n.clientHeight;
+  // 크기가 바뀌어도(전체화면 전환, 회전) 보던 곳과 배율을 지킨다
+  const c=proj&&(T.k!==1||T.x||T.y)?proj.invert(T.invert([fit.w/2,fit.h/2])):null;
   proj=d3.geoMercator().fitExtent([[24,24],[w-24,h-24]],geo);
   gP.selectAll('path').data(geo.features).join('path').attr('class','prov').attr('d',d3.geoPath(proj));
   H.forEach(d=>{[d.x,d.y]=proj([d.lng,d.lat]);});
-  if(w!==fit.w||h!==fit.h){fit.w=w;fit.h=h;svg.call(zoom.transform,d3.zoomIdentity);if(S.sel)zoomTo([H.find(x=>x.key===S.sel)]);}
+  if(w!==fit.w||h!==fit.h){fit.w=w;fit.h=h;const p=c&&proj(c);svg.interrupt().call(zoom.transform,p?d3.zoomIdentity.translate(w/2-T.k*p[0],h/2-T.k*p[1]).scale(T.k):d3.zoomIdentity);if(S.sel&&!p)zoomTo([H.find(x=>x.key===S.sel)]);}
   marks();
 }
 const ro=new ResizeObserver(fit);ro.observe(svg.node());
@@ -670,6 +697,7 @@ document.getElementById('pop').onclick=e=>{const b=e.target.closest('button');if
 const DEEP_K=14; // 이 이상 확대해도 묶여 있으면 실제로 거의 같은 자리
 function marks(){
   if(!proj)return;
+  if(held&&gM.node().contains(held))gH.node().append(held);
   gM.selectAll('*').remove();
   const gs=groups(list()),boxes=[];
   for(const m of gs){
@@ -729,7 +757,33 @@ function key(){document.getElementById('key').innerHTML=S.view==='R'
 
 /* panel */
 const body=document.getElementById('body');
-function render(){S.sel?detail():browse();marks();key();}
+function render(){S.sel?detail():browse();marks();key();card();}
+/* 모바일 전체화면 지도 */
+const root=document.documentElement,big=document.getElementById('big'),cardEl=document.getElementById('card');
+function card(){
+  const h=S.full&&S.sel?H.find(x=>x.key===S.sel):null;cardEl.classList.toggle('on',!!h);if(!h){cardEl.innerHTML='';return;}
+  const a=dap(h),f=S.view==='D'&&S.dept?[[h.d[S.dept]?h.d[S.dept].q+'명':'—',dn(S.dept)+' 정원'],[a?a[0]+'명':'미공개','지원자']]
+    :S.view==='T'?[[x2(h.ratio),'인턴 대비'],[h.r,'레지던트 정원'],[h.iq||'—','인턴 정원']]
+    :S.view==='U'&&h.sch?[[x2(h.sch.rr),'의대 정원 대비'],[h.sch.r,'레지던트 합계'],[h.sch.seats,h.sch.full+' 정원']]
+    :S.view==='I'?[[h.iq||'—','인턴 정원'],[h.r||'—','레지던트 정원']]
+    :[[h.rate!=null?pct(h.rate):'미공개','전기 지원율'],[h.r,'레지던트 정원'],[h.apN??'—','지원자']];
+  cardEl.innerHTML=`<button class="cx" aria-label="카드 닫기">✕</button><span class="tag">${esc(h.reg)}</span><h2>${esc(h.name)}</h2><div class="cf">${f.map(([b,t])=>`<div><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div><button class="go">과목별 정원·지원자 보기</button>`;
+}
+function setFull(on){
+  if(S.full===on)return;S.full=on;root.classList.toggle('full',on);hidePop();hideTip();
+  big.textContent=on?'✕':'지도 크게 보기';big.setAttribute('aria-label',on?'전체화면 지도 닫기':'지도 크게 보기');
+  // 휴대폰의 뒤로 가기로도 닫히게 한다
+  try{if(on){history.scrollRestoration='manual';history.pushState({full:1},'');}else if(history.state?.full)history.back();}catch{}
+  card();
+}
+addEventListener('popstate',()=>{setFull(false);try{history.scrollRestoration='auto';}catch{}});
+addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false);});
+big.onclick=()=>setFull(!S.full);
+document.getElementById('zz').onclick=e=>{const z=e.target.dataset.z;if(z){hidePop();svg.transition().duration(250).call(zoom.scaleBy,+z);}};
+cardEl.onclick=e=>{
+  if(e.target.closest('.cx')){S.sel=null;render();}
+  else if(e.target.closest('.go')){setFull(false);const a=document.querySelector('aside');requestAnimationFrame(()=>a.scrollIntoView());}
+};
 // 수도권·비수도권 전기 지원율 비교: 병원 하나가 점 하나
 const CAP=/서울|인천|경기/,GMAX=2; // 가로축 0~200%
 function gapChart(){
@@ -835,15 +889,21 @@ function detail(){
       ${depts.length?(()=>{const da=DAPPLY[h.key]||{},used=[...new Set(Object.values(da).map(v=>v[1]))],cal=Object.values(da).some(v=>v[3]);
         const n=Object.keys(da).length;
         return `<h3>과목별 정원${n?' · 지원자':''}</h3>
-        ${n?`<p class="dnote">지원자는 기사에 나온 ${n}개 과목만 표시했어요 · ${used.map(k=>`<a href="${esc(SRC[k][1])}">${esc(SRC[k][0])}</a>`).join(', ')}${cal?' · *는 기사의 지원율에 정원을 곱해 구한 값':''}</p>`:''}
+        ${n?`<p class="dnote">지원자는 기사에 나온 ${n}개 과목만 표시했어요 · ${used.map(k=>`<a href="${esc(SRC[k][1])}">${esc(SRC[k][0])}</a>`).join(', ')}${cal?' · *는 기사의 지원율이나 지역 합계로 계산한 값':''}</p>`:''}
         <div class="dl${n?' wide':''}">${depts.map(m=>{const a=da[m[2]],q=+m[3].replace(/\D/g,''),mo=a&&a[2]?a[2]:q;
           const ap=a?`<b class="ap ${a[0]>=mo?'up':a[0]===0?'zero':'down'}">지원 ${a[0]}${a[3]?'*':''}${a[2]?` / 모집 ${a[2]}`:''}</b>`:'';
           return `<div class="${a?'has':''}${S.view==='D'&&S.dept===m[2]?' me':''}"><span>${esc(NAMES[m[2]]||m[2])}${m[1]?'<em>후기</em>':''}</span><span>${ap}<span class="q">${a?'정원 ':''}${esc(m[3])}</span>${m[4]?'<em>탄력</em>':''}</span></div>`;}).join('')}</div>`;})():''}
     </div>`;
 }
 const narrow=matchMedia('(max-width:900px)');
+narrow.addEventListener('change',()=>{if(!narrow.matches)setFull(false);});
 function open(key,fly){
   S.sel=key;render();const a=document.querySelector('aside');a.scrollTop=0;
+  if(S.full){ // 고른 병원이 카드나 위쪽 버튼에 가리면 보이는 곳으로 옮긴다
+    const h=H.find(x=>x.key===key),y=T.applyY(h.y),b=mapbox.clientHeight-cardEl.offsetHeight-60;
+    if(y>b||y<80)svg.transition().duration(300).call(zoom.translateBy,0,((b+80)/2-y)/T.k);
+    return;
+  }
   if(narrow.matches)a.scrollIntoView({behavior:'smooth'});
   if(fly)zoomTo([H.find(h=>h.key===key)]);
 }
