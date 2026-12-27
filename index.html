@@ -175,7 +175,11 @@ h3{font-size:15px;font-weight:700;margin:28px 0 6px}
 @media(max-width:600px){.dl.wide{grid-template-columns:minmax(0,1fr)}}
 .dnote{font-size:12px;color:var(--mute);margin:-4px 0 10px;line-height:1.6}.dnote a{color:inherit}
 .note{font-size:12px;color:var(--faint);margin-top:28px;line-height:1.7}
-.note a{color:inherit}
+.note a{color:inherit}.note p{margin:0 0 8px}
+.note summary{display:flex;align-items:center;gap:6px;width:fit-content;min-height:44px;cursor:pointer;color:var(--mute);font-size:13px;font-weight:600;list-style:none}
+.note summary::-webkit-details-marker{display:none}
+.note summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.note details[open] summary::after{transform:translateY(2px) rotate(225deg)}
 </style>
 </head>
 <body>
@@ -193,7 +197,10 @@ h3{font-size:15px;font-weight:700;margin:28px 0 6px}
   <aside>
     <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="병원 이름 검색" aria-label="병원 이름 검색"></label>
     <div id="body"></div>
-    <p class="note" id="note"></p>
+    <div class="note">
+      <p>정원은 대한병원협회 모집 공고(2026. 12. 10), 지원자 수는 언론 보도에서 옮겼어요. 일부 병원·과목은 지원자 수가 공개되지 않았어요.</p>
+      <details><summary>출처와 계산 기준</summary><div id="note"></div></details>
+    </div>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -926,7 +933,7 @@ body.addEventListener('change',e=>{
   if(e.target.id==='sort'){S.sort=e.target.value;render();}
 });
 document.getElementById('q').addEventListener('input',e=>{S.q=e.target.value.trim();S.sel=null;S.shown=24;render();});
-document.getElementById('note').innerHTML=`정원은 <a href="https://sinim.kha.or.kr/">대한병원협회 수련환경평가본부</a> 「2027년도 상반기 전공의 모집 공고」 별첨 기준(2026. 12. 10)으로, 레지던트는 전기 3,182명·후기 107명, 인턴은 3,374명입니다. 인턴이 여러 병원을 돌며 수련하는 곳은 뽑는 병원과 실제 수련하는 병원이 달라, 병원별 인턴 대비 비율은 참고용입니다. 지원자 수는 ${Object.entries(SRC).filter(([k])=>!/^(o\d|med)/.test(k)).map(([,s])=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join(', ')}에서 옮겼고, 기사의 모집인원이 공고와 다른 곳은 기사 수치로 계산했습니다. 매체마다 집계가 1~2명씩(상계백병원은 6명) 다른 곳은 모집인원이 공고와 맞는 쪽을 썼습니다. 후기모집은 기사에 나온 14곳만 넣었고 추가모집은 아직 반영되지 않았습니다. 의대별 병원 묶음은 부속·교육·협력 관계를 기준으로 직접 정리한 것입니다. 병원 위치는 지도 표시용 근사 좌표입니다.`;
+document.getElementById('note').innerHTML=`<p>정원은 <a href="https://sinim.kha.or.kr/">대한병원협회 수련환경평가본부</a> 「2027년도 상반기 전공의 모집 공고」 별첨 기준(2026. 12. 10)으로, 레지던트는 전기 3,182명·후기 107명, 인턴은 3,374명입니다.</p><p>인턴이 여러 병원을 돌며 수련하는 곳은 뽑는 병원과 실제 수련하는 병원이 달라, 병원별 인턴 대비 비율은 참고용입니다.</p><p>지원자 수는 ${Object.entries(SRC).filter(([k])=>!/^(o\d|med)/.test(k)).map(([,s])=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join(', ')}에서 옮겼고, 기사의 모집인원이 공고와 다른 곳은 기사 수치로 계산했습니다. 매체마다 집계가 1~2명씩(상계백병원은 6명) 다른 곳은 모집인원이 공고와 맞는 쪽을 썼습니다. 후기모집은 기사에 나온 14곳만 넣었고 추가모집은 아직 반영되지 않았습니다.</p><p>의대별 병원 묶음은 부속·교육·협력 관계를 기준으로 직접 정리한 것입니다. 병원 위치는 지도 표시용 근사 좌표입니다.</p>`;
 addEventListener('claude:export',e=>e.detail.setRows('.grid',H.map(h=>({병원:h.full,지역:h.reg,'레지던트 정원':h.r,'인턴 정원':h.iq,'인턴 대비 레지던트 정원':h.ratio==null?'':+h.ratio.toFixed(2),'레지던트 지원자':h.apN??'','지원율':pct(h.rate)}))));
 render();
 }
