@@ -7,7 +7,7 @@
 <meta name="description" content="2027년도 상반기 전공의(인턴·레지던트 1년차) 모집 정원과 지원율을 병원 위치 지도에서 봅니다.">
 <meta property="og:title" content="2027 전공의 모집 지도">
 <meta property="og:description" content="병원별 레지던트·인턴 정원, 공개된 지원자 수와 지원율">
-<meta name="claude:search" content="2027년도 상반기 전공의(인턴·레지던트 1년차) 모집 정원과 레지던트 전기모집 지원율을 수련병원 위치별로 보여주는 대한민국 지도. 왼쪽 지도에서 병원 점을 누르거나 오른쪽 목록에서 병원을 골라 과목별 정원과 지원율을 보고, 지역·이름으로 거르며 레지던트와 인턴 보기를 바꿀 수 있다. 부동산 매물 검색 사이트처럼 지도와 목록이 나란히 놓인 화면.">
+<meta name="claude:search" content="2027년도 상반기 전공의(인턴·레지던트 1년차) 모집 정원과 레지던트 전기모집 지원율을 수련병원 위치별로 보여주는 대한민국 지도. 왼쪽 지도에서 병원 점을 누르거나 오른쪽 목록에서 병원을 골라 과목별 정원과 지원율을 보고, 지역·이름으로 거르며 레지던트, 인턴, 인턴 정원 대비 레지던트 정원 비율 보기를 바꿀 수 있다. 부동산 매물 검색 사이트처럼 지도와 목록이 나란히 놓인 화면.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -109,6 +109,9 @@ select.pill{appearance:none;padding-right:30px;background:var(--bg) url("data:im
 .meter div{height:100%;border-radius:3px}
 .src{font-size:12px;color:var(--mute)}
 .src a{color:inherit}
+.ratio{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:14px}
+.ratio b{font-size:18px;font-weight:800}.ratio b.up{color:var(--blue)}.ratio b.down{color:var(--orange)}
+.dnote.tnote{margin:10px 0 0}
 h3{font-size:15px;font-weight:700;margin:28px 0 6px}
 .dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .dl div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--rule);font-size:14px}
@@ -401,12 +404,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const H=QUOTA.map(([reg,key,rE,rL,iq,note,depts])=>{
   const loc=LOC[key]||[key,null,null],ap=APPLY[key];
   return {reg,key,name:loc[0].replace(/ \(.*\)/,''),full:loc[0],lat:loc[1],lng:loc[2],rE,rL,r:rE+rL,iq,note,depts,
-    apM:ap?ap[0]:null,apN:ap?ap[1]:null,src:ap?ap[2]:null,rate:ap?ap[1]/ap[0]:null};
+    apM:ap?ap[0]:null,apN:ap?ap[1]:null,src:ap?ap[2]:null,rate:ap?ap[1]/ap[0]:null,ratio:iq&&rE+rL?(rE+rL)/iq:null};
 }).filter(h=>h.lat!=null);
 const S={view:'R',reg:'전체',q:'',only:false,sort:'rate',sel:null,shown:24};
 const pct=r=>r==null?'—':Math.round(r*1000)/10+'%';
-const col=h=>S.view!=='R'?'var(--blue)':h.rate==null?'var(--grey)':h.rate>=1?'var(--blue)':'var(--orange)';
-const quota=h=>S.view==='R'?h.r:h.iq;
+// 보기: R 레지던트, I 인턴, T 인턴 정원 대비 레지던트 정원(둘 다 뽑는 병원만)
+const quota=h=>S.view==='R'?h.r:S.view==='I'?h.iq:h.ratio==null?0:h.r;
+const val=h=>S.view==='R'?h.rate:S.view==='T'?h.ratio:null; // 1을 기준으로 색을 나누는 값
+const x2=r=>r==null?'—':r.toFixed(2)+'배';
+const cmp=h=>h.r>h.iq?'인턴보다 많음':h.r<h.iq?'인턴보다 적음':'인턴과 같음';
 const NAMES={내:'내과',외:'외과',안:'안과',가정:'가정의학과',마취통증:'마취통증의학과',방사선종양학:'방사선종양학과',병리:'병리과',비뇨:'비뇨의학과',산부인:'산부인과',성형외:'성형외과',소아청소년:'소아청소년과',신경:'신경과',신경외:'신경외과',심장혈관흉부외:'흉부외과',영상:'영상의학과',응급:'응급의학과',이비인후:'이비인후과',재활:'재활의학과',정신건강:'정신건강의학과',정형외:'정형외과',직업환경:'직업환경의학과',진단검사:'진단검사의학과',피부:'피부과',핵:'핵의학과',예방:'예방의학과'};
 const list=()=>H.filter(h=>quota(h)>0&&(S.reg==='전체'||h.reg===S.reg)&&(!S.q||h.full.includes(S.q)||h.key.includes(S.q))&&(!S.only||S.view!=='R'||h.rate!=null));
 
@@ -428,9 +434,9 @@ function fit(){
 const ro=new ResizeObserver(fit);ro.observe(svg.node());
 const tip=document.getElementById('tip'),mapbox=document.getElementById('mapbox');
 // 표시 텍스트: 지원율이 있으면 %, 없으면 정원(명)
-const pinText=d=>S.view==='R'&&d.rate!=null?Math.round(d.rate*100)+'%':quota(d)+'명';
+const pinText=d=>S.view==='T'?x2(d.ratio):S.view==='R'&&d.rate!=null?Math.round(d.rate*100)+'%':quota(d)+'명';
 const tw=t=>[...t].reduce((a,c)=>a+(/[가-힣]/.test(c)?12.5:7.4),0);
-const pinFill=d=>S.sel===d.key?'var(--ink)':S.view!=='R'?'var(--blue)':d.rate==null?'var(--pin)':d.rate>=1?'var(--blue)':'var(--orange)';
+const pinFill=d=>S.sel===d.key?'var(--ink)':S.view==='I'?'var(--blue)':val(d)==null?'var(--pin)':val(d)>=1?'var(--blue)':'var(--orange)';
 const pinInk=d=>S.sel===d.key?'var(--bg)':S.view==='R'&&d.rate==null?'var(--ink)':'#fff';
 // 화면 거리 기준으로 가까운 병원을 묶는다 (지도 서비스의 마커 클러스터링)
 const R0=()=>innerWidth<600?40:46;
@@ -452,7 +458,7 @@ function hideTip(){tip.style.display='none';}
 const pop=document.getElementById('pop');
 function showPop(arr,x,y){
   arr=[...arr].sort((a,b)=>quota(b)-quota(a));
-  pop.innerHTML=`<div class="ph">이 위치의 병원 ${arr.length}곳</div>`+arr.map(d=>`<button data-k="${esc(d.key)}"><span>${esc(d.name)}</span><b class="${S.view==='R'&&d.rate!=null?(d.rate>=1?'up':'down'):''}">${pinText(d)}</b></button>`).join('');
+  pop.innerHTML=`<div class="ph">이 위치의 병원 ${arr.length}곳</div>`+arr.map(d=>`<button data-k="${esc(d.key)}"><span>${esc(d.name)}</span><b class="${val(d)!=null?(val(d)>=1?'up':'down'):''}">${pinText(d)}</b></button>`).join('');
   pop.style.display='block';
   const W=mapbox.clientWidth,Hh=mapbox.clientHeight,w=pop.offsetWidth,h=pop.offsetHeight;
   pop.style.left=Math.max(8,Math.min(W-w-8,x-w/2))+'px';
@@ -487,7 +493,7 @@ function marks(){
       el.append('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',h/2).attr('fill',pinFill(d));
       el.append('text').attr('dy','.35em').attr('fill',pinInk(d)).text(t);
       el.on('click',()=>{hideTip();open(d.key,false);}).on('keydown',e=>{if(e.key==='Enter')open(d.key,false);})
-        .on('mousemove',e=>showTip(e,d.name+(S.view==='R'&&d.rate!=null?` · 정원 ${d.r} · 지원 ${d.apN}`:` · 정원 ${quota(d)}`)))
+        .on('mousemove',e=>showTip(e,d.name+(S.view==='T'?` · 레지던트 ${d.r} · 인턴 ${d.iq}`:S.view==='R'&&d.rate!=null?` · 정원 ${d.r} · 지원 ${d.apN}`:` · 정원 ${quota(d)}`)))
         .on('mouseleave',hideTip);
       boxes.push([p.x-w/2,p.y-h/2,p.x+w/2,p.y+h/2]);
       p.w=w;
@@ -516,6 +522,7 @@ document.getElementById('zoom').innerHTML=Z.map((z,i)=>`<button data-i="${i}">${
 document.getElementById('zoom').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const z=Z[i][1];z?zoomTo(H.filter(h=>z.test(h.reg))):svg.transition().duration(500).call(zoom.transform,d3.zoomIdentity);};
 function key(){document.getElementById('key').innerHTML=S.view==='R'
   ?'<span><i style="background:var(--blue)"></i>정원 이상</span><span><i style="background:var(--orange)"></i>미달</span><span><i style="background:var(--pin);box-shadow:inset 0 0 0 1.5px var(--grey)"></i>미공개 · 정원</span><span><i class="c"></i>병원 묶음</span>'
+  :S.view==='T'?'<span><i style="background:var(--blue)"></i>인턴 정원 이상</span><span><i style="background:var(--orange)"></i>인턴보다 적음</span><span><i class="c"></i>병원 묶음</span>'
   :'<span><i style="background:var(--blue)"></i>인턴 정원</span><span><i class="c"></i>숫자 = 병원 묶음</span>';}
 
 /* panel */
@@ -523,29 +530,33 @@ const body=document.getElementById('body');
 function render(){S.sel?detail():browse();marks();key();}
 function browse(){
   const v=list(),known=v.filter(h=>h.rate!=null),tq=d3.sum(v,quota);
-  const rows=[...v].sort(S.sort==='rate'&&S.view==='R'?(a,b)=>(b.rate??-1)-(a.rate??-1)||quota(b)-quota(a):S.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):(a,b)=>quota(b)-quota(a));
+  const rows=[...v].sort(S.sort==='rate'&&S.view==='R'?(a,b)=>(b.rate??-1)-(a.rate??-1)||quota(b)-quota(a):S.sort==='ratio'&&S.view==='T'?(a,b)=>b.ratio-a.ratio||b.r-a.r:S.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):(a,b)=>quota(b)-quota(a));
   const regs=['전체',...new Set(H.map(h=>h.reg))];
-  const tag=h=>S.view!=='R'?`<span class="tag">${esc(h.reg)}</span>`:h.rate==null?`<span class="tag">${esc(h.reg)} · 지원자 미공개</span>`:`<span class="tag ${h.rate>=1?'up':'down'}">${esc(h.reg)} · ${h.rate>=1?'정원 초과':'미달'}</span>`;
+  // 합계 비율은 한쪽만 뽑는 병원까지 넣어 지역 전체 정원으로 계산한다
+  const all=H.filter(h=>(S.reg==='전체'||h.reg===S.reg)&&(!S.q||h.full.includes(S.q)||h.key.includes(S.q))),tR=d3.sum(all,h=>h.r),tI=d3.sum(all,h=>h.iq);
+  const tag=h=>S.view==='T'?`<span class="tag ${h.ratio>=1?'up':'down'}">${esc(h.reg)} · ${cmp(h)}</span>`:S.view!=='R'?`<span class="tag">${esc(h.reg)}</span>`:h.rate==null?`<span class="tag">${esc(h.reg)} · 지원자 미공개</span>`:`<span class="tag ${h.rate>=1?'up':'down'}">${esc(h.reg)} · ${h.rate>=1?'정원 초과':'미달'}</span>`;
   body.innerHTML=`
     <h1>${S.reg==='전체'?'전국':esc(S.reg)} 수련병원</h1>
-    <p class="lede">2027년도 상반기 ${S.view==='R'?'레지던트 1년차':'인턴'} 모집</p>
+    <p class="lede">2027년도 상반기 ${S.view==='T'?'인턴 정원 대비 레지던트 1년차 정원':S.view==='R'?'레지던트 1년차 모집':'인턴 모집'}</p>
     <div class="pills">
       <button class="pill" data-v="R" aria-pressed="${S.view==='R'}">레지던트</button>
       <button class="pill" data-v="I" aria-pressed="${S.view==='I'}">인턴</button>
+      <button class="pill" data-v="T" aria-pressed="${S.view==='T'}">인턴 대비 레지던트</button>
       <select class="pill" id="reg" aria-label="지역">${regs.map(r=>`<option${r===S.reg?' selected':''}>${esc(r)}</option>`).join('')}</select>
       ${S.view==='R'?`<button class="pill" id="only" aria-pressed="${S.only}">지원율 공개 병원만</button>`:''}
     </div>
     <div class="stats">
       <div><b>${v.length}</b><span>병원</span></div>
-      <div><b>${tq.toLocaleString()}</b><span>${S.view==='R'?'레지던트 정원':'인턴 정원'}</span></div>
-      ${S.view==='R'?`<div><b>${known.length?pct(d3.sum(known,h=>h.apN)/d3.sum(known,h=>h.apM)):'—'}</b><span>전기 지원율 · 공개 ${known.length}곳</span></div>`:`<div><b>2월 1일</b><span>원서 접수 시작</span></div>`}
+      ${S.view==='T'?`<div><b>${tI?x2(tR/tI):'—'}</b><span>전체 정원 비율</span></div><div><b>${tR.toLocaleString()} / ${tI.toLocaleString()}</b><span>레지던트 / 인턴 정원</span></div>`:`<div><b>${tq.toLocaleString()}</b><span>${S.view==='R'?'레지던트 정원':'인턴 정원'}</span></div>
+      ${S.view==='R'?`<div><b>${known.length?pct(d3.sum(known,h=>h.apN)/d3.sum(known,h=>h.apM)):'—'}</b><span>전기 지원율 · 공개 ${known.length}곳</span></div>`:`<div><b>2월 1일</b><span>원서 접수 시작</span></div>`}`}
     </div>
-    <div class="bar"><span>정렬 <select id="sort" aria-label="정렬">${(S.view==='R'?[['rate','지원율 높은 순']]:[]).concat([['quota','정원 많은 순'],['name','이름 순']]).map(([k,t])=>`<option value="${k}"${k===S.sort?' selected':''}>${t}</option>`).join('')}</select></span><span>${rows.length}곳</span></div>
+    ${S.view==='T'?`<p class="dnote tnote">레지던트 1년차 정원(전기+후기)을 인턴 정원으로 나눈 값이에요. 1배보다 작으면 인턴보다 레지던트 자리가 적어요. 목록에는 둘 다 뽑는 병원만 있고, 한쪽만 뽑는 병원은 전체 비율에만 들어가요.</p>`:''}
+    <div class="bar"><span>정렬 <select id="sort" aria-label="정렬">${(S.view==='R'?[['rate','지원율 높은 순']]:S.view==='T'?[['ratio','비율 높은 순']]:[]).concat([['quota',S.view==='T'?'레지던트 정원 많은 순':'정원 많은 순'],['name','이름 순']]).map(([k,t])=>`<option value="${k}"${k===S.sort?' selected':''}>${t}</option>`).join('')}</select></span><span>${rows.length}곳</span></div>
     <div class="grid">${rows.slice(0,S.shown).map(h=>`
       <button class="item" data-k="${esc(h.key)}">${tag(h)}
-        ${S.view==='R'&&h.rate!=null?`<span class="big">${pct(h.rate)}</span>`:`<span class="big dim">${S.view==='R'?'지원율 미공개':'2월 접수'}</span>`}
+        ${S.view==='T'?`<span class="big">${x2(h.ratio)}</span>`:S.view==='R'&&h.rate!=null?`<span class="big">${pct(h.rate)}</span>`:`<span class="big dim">${S.view==='R'?'지원율 미공개':'2월 접수'}</span>`}
         <span class="nm">${esc(h.name)}</span>
-        <span class="nums"><span><small>정원</small>${quota(h)}</span><span><small>지원</small>${S.view==='R'&&h.apN!=null?h.apN:'—'}</span></span>
+        <span class="nums">${S.view==='T'?`<span><small>레지던트</small>${h.r}</span><span><small>인턴</small>${h.iq}</span>`:`<span><small>정원</small>${quota(h)}</span><span><small>지원</small>${S.view==='R'&&h.apN!=null?h.apN:'—'}</span>`}</span>
       </button>`).join('')}</div>
     ${rows.length>S.shown?`<button class="more" id="more">${rows.length-S.shown}곳 더 보기</button>`:''}`;
 }
@@ -566,6 +577,7 @@ function detail(){
       ${h.rate!=null?`<div class="meter"><div style="width:${Math.min(100,h.rate/2*100)}%;background:${h.rate>=1?'var(--blue)':'var(--orange)'}"></div></div>
         <div class="src">${h.apM}명 모집에 ${h.apN}명 지원 · <a href="${esc(s[1])}">${esc(s[0])}</a></div>`
         :`<div class="src">병원 전체 레지던트 지원자 수는 아직 공개된 기사가 없어요.</div>`}
+      <div class="ratio"><span>인턴 정원 대비 레지던트 정원</span>${h.ratio==null?`<span class="sm">${h.iq?'레지던트를 뽑지 않아요':'인턴을 따로 뽑지 않아요'}</span>`:`<span><b class="${h.ratio>=1?'up':'down'}">${x2(h.ratio)}</b> <span class="sm">전국 ${x2(d3.sum(H,x=>x.r)/d3.sum(H,x=>x.iq))}</span></span>`}</div>
       ${depts.length?(()=>{const da=DAPPLY[h.key]||{},used=[...new Set(Object.values(da).map(v=>v[1]))];
         const n=Object.keys(da).length;
         return `<h3>과목별 정원${n?' · 지원자':''}</h3>
@@ -583,7 +595,7 @@ function open(key,fly){
 }
 body.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.v){S.view=t.dataset.v;if(S.view==='I'&&S.sort==='rate')S.sort='quota';if(S.view==='R')S.sort='rate';S.shown=24;render();}
+  if(t.dataset.v){S.view=t.dataset.v;S.sort=S.view==='R'?'rate':S.view==='T'?'ratio':S.sort==='name'?'name':'quota';S.shown=24;render();}
   else if(t.id==='only'){S.only=!S.only;render();}
   else if(t.id==='more'){S.shown+=40;render();}
   else if(t.id==='back'){S.sel=null;render();}
@@ -594,8 +606,8 @@ body.addEventListener('change',e=>{
   if(e.target.id==='sort'){S.sort=e.target.value;render();}
 });
 document.getElementById('q').addEventListener('input',e=>{S.q=e.target.value.trim();S.sel=null;S.shown=24;render();});
-document.getElementById('note').innerHTML=`정원은 <a href="https://sinim.kha.or.kr/">대한병원협회 수련환경평가본부</a> 「2027년도 상반기 전공의 모집 공고」 별첨 기준(2026. 12. 10)으로, 레지던트는 전기 3,182명·후기 107명, 인턴은 3,374명입니다. 지원자 수는 ${Object.values(SRC).map(s=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join(', ')}에서 옮겼고, 기사의 모집인원이 공고와 다른 곳은 기사 수치로 계산했습니다. 후기·추가모집 결과는 아직 반영되지 않았습니다. 병원 위치는 지도 표시용 근사 좌표입니다.`;
-addEventListener('claude:export',e=>e.detail.setRows('.grid',H.map(h=>({병원:h.full,지역:h.reg,'레지던트 정원':h.r,'인턴 정원':h.iq,'레지던트 지원자':h.apN??'','지원율':pct(h.rate)}))));
+document.getElementById('note').innerHTML=`정원은 <a href="https://sinim.kha.or.kr/">대한병원협회 수련환경평가본부</a> 「2027년도 상반기 전공의 모집 공고」 별첨 기준(2026. 12. 10)으로, 레지던트는 전기 3,182명·후기 107명, 인턴은 3,374명입니다. 인턴이 여러 병원을 돌며 수련하는 곳은 뽑는 병원과 실제 수련하는 병원이 달라, 병원별 인턴 대비 비율은 참고용입니다. 지원자 수는 ${Object.values(SRC).map(s=>`<a href="${esc(s[1])}">${esc(s[0])}</a>`).join(', ')}에서 옮겼고, 기사의 모집인원이 공고와 다른 곳은 기사 수치로 계산했습니다. 후기·추가모집 결과는 아직 반영되지 않았습니다. 병원 위치는 지도 표시용 근사 좌표입니다.`;
+addEventListener('claude:export',e=>e.detail.setRows('.grid',H.map(h=>({병원:h.full,지역:h.reg,'레지던트 정원':h.r,'인턴 정원':h.iq,'인턴 대비 레지던트 정원':h.ratio==null?'':+h.ratio.toFixed(2),'레지던트 지원자':h.apN??'','지원율':pct(h.rate)}))));
 render();
 }
 </script>
