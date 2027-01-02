@@ -80,6 +80,14 @@ select.pill{appearance:none;padding-right:30px;background:var(--bg) url("data:im
   .figs{gap:10px}.figs b{font-size:22px}
   .dl{column-gap:16px}}
 @media(max-width:330px){.grid{grid-template-columns:minmax(0,1fr)}}
+.pills.sub{margin:14px 0 0}.gbox{margin-top:12px}
+.gb{display:grid;grid-template-columns:46px minmax(0,1fr) 54px 64px;gap:10px;align-items:center;min-height:36px;font-size:14px}
+.gb>*{white-space:nowrap}.gb b,.gb .sm{text-align:right}.gb .trk{display:flex;gap:2px;background:none;height:12px}.gb .trk i{height:100%;border-radius:0 4px 4px 0;background:var(--blue)}
+.gb .trk i.one,.gk i.one{background:color-mix(in srgb,var(--blue) 35%,var(--bg))}
+.gbox details .dnote{margin-bottom:10px}.dchart.lft button{grid-template-columns:104px minmax(0,1fr) 56px 54px}
+.gk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin:8px 0}.gk i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blue);margin-right:5px}
+.gbox summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--mute);min-height:44px;display:flex;align-items:center;width:fit-content}.gbox summary::after{content:"＋";margin-left:6px}.gbox details[open] summary::after{content:"−"}
+.gd{display:grid;grid-template-columns:minmax(0,1.3fr) .7fr 1fr 1.2fr;font-size:14px}.gd>*{padding:9px 0;border-bottom:1px solid var(--rule);text-align:right}.gd>:nth-child(4n+1){text-align:left}.gd>:nth-child(-n+4){font-size:12px;color:var(--mute);padding:4px 0}
 #big,#zz,#card{display:none}
 .mb{border:0;border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.18);font-weight:600;font-size:14px;min-height:44px;padding:0 14px}
 @media(max-width:900px){
@@ -376,6 +384,10 @@ window.LOC = {
 // 레지던트 1년차 전기모집 마감 지원자 (2026-12-04 마감, 언론 집계)
 // [기사 기준 모집인원, 지원자, 출처키]
 window.SRC = {
+  o91:['뉴스1 · 2026년도 2지망 운영과목 (2025-11-23)','https://www.news1.kr/bio/welfare-medical/5985060'],
+  o92:['서울대병원 2027년도 레지던트 모집 공고','https://recruit.snuh.org/joining/recruit/view.do?notice_type=R&recruit_id=26149'],
+  o93:['메디파나뉴스 · 필수의료 8개 과목 (2026-12-09)','https://www.medipana.com/news/articleView.html?idxno=423729'],
+  o94:['한양대병원 2027년도 레지던트 모집 공고','https://hyumc.recruiter.co.kr/career/jobs/135890'],
   "dm5":["데일리메디 · 빅5 레지던트 지원율 136% (2026-12-04)","https://dailymedi.com/news/news_view.php?wr_id=943375"],
   "dm52":["데일리메디 · 52개 병원 집계 (2026-12-04)","https://www.dailymedi.com/news/news_view.php?wr_id=943379"],
   "dg":["경북도민일보 · 대구 6개 수련병원 (2026-12-07)","https://www.hidomin.com/news/articleView.html?idxno=732671"],
@@ -633,10 +645,21 @@ const H=QUOTA.map(([reg,key,rE,rL,iq,note,depts])=>{
 // 의대별 부속·교육·협력병원 정원 합계 ÷ 2024학년도 입학정원
 const SCH=Object.entries(MED).map(([name,[seats,keys]])=>{const hs=keys.map(k=>H.find(h=>h.key===k)),r=d3.sum(hs,h=>h.r),i=d3.sum(hs,h=>h.iq);
   const s={name,full:name.includes(' ')?name.replace(' ','대 ')+' 의대':name+' 의대',seats,hs,r,i,rr:r/seats,ir:i/seats};hs.forEach(h=>h.sch=s);return s;});
-const S={view:'R',reg:'전체',q:'',only:false,sort:'rate',sel:null,dept:null,shown:24,full:false};
+// 과목 묶음. V: 복지부가 지원하는 필수의료 8개 과목, M: 공식 분류가 없어 직접 고른 10개 과목, W: 1지망에 떨어졌을 때 2지망으로 갈 수 있는 과목
+const GRP={V:['바이탈',['내','외','산부인','소아청소년','심장혈관흉부외','응급','신경','신경외']],
+  M:['마이너',['정형외','성형외','안','이비인후','피부','비뇨','재활','정신건강','영상','마취통증']],
+  W:['2지망 가능과',['내','외','산부인','소아청소년','심장혈관흉부외','응급','가정','방사선종양학','병리','진단검사','핵']]};
+const TWO=new Set(GRP.W[1]);
+const gq=(h,g=S.grp)=>d3.sum(GRP[g][1],k=>h.d[k]?h.d[k].q:0);
+const sgq=(s,g=S.grp)=>d3.sum(s.hs,h=>gq(h,g));
+const gval=h=>S.base==='I'?gq(h)/h.iq:sgq(h.sch)/h.sch.seats; // 인턴 정원은 병원끼리, 의대 정원은 그 의대의 병원을 모두 더해 비교한다
+// 기사에 지원자 수가 나온 2지망 가능 과목에서 전기 지원 뒤 남은 자리
+const leftOf=(h,k)=>{const a=(DAPPLY[h.key]||{})[k];return a&&h.d[k]?Math.max(0,(a[2]??h.d[k].q)-a[0]):null;};
+const left=h=>{const a=GRP.W[1].map(k=>leftOf(h,k)).filter(x=>x!=null);return a.length?{n:d3.sum(a),c:a.length,t:GRP.W[1].filter(k=>h.d[k]).length}:null;};
+const S={grp:'V',base:'I',view:'R',reg:'전체',q:'',only:false,sort:'rate',sel:null,dept:null,shown:24,full:false};
 const pct=r=>r==null?'—':Math.round(r*1000)/10+'%';
 // 보기: R 레지던트, I 인턴, D 과목별, T 인턴 정원 대비 레지던트 정원(둘 다 뽑는 병원만), U 의대 정원 대비 레지던트 정원
-const quota=h=>S.view==='R'?h.r:S.view==='I'?h.iq:S.view==='D'?(S.dept?h.d[S.dept]?.q||0:h.r):S.view==='U'?(h.sch?h.r:0):h.ratio==null?0:h.r;
+const quota=h=>S.view==='G'?((S.base==='I'?h.iq:h.sch)?gq(h):0):S.view==='R'?h.r:S.view==='I'?h.iq:S.view==='D'?(S.dept?h.d[S.dept]?.q||0:h.r):S.view==='U'?(h.sch?h.r:0):h.ratio==null?0:h.r;
 const val=h=>S.view==='R'?h.rate:S.view==='T'?h.ratio:S.view==='U'?h.sch&&h.sch.rr:null; // 1을 기준으로 색을 나누는 값
 const x2=r=>r==null?'—':r.toFixed(2)+'배';
 const cmp=h=>h.r>h.iq?'인턴보다 많음':h.r<h.iq?'인턴보다 적음':'인턴과 같음';
@@ -669,9 +692,9 @@ function fit(){
 const ro=new ResizeObserver(fit);ro.observe(svg.node());
 const tip=document.getElementById('tip'),mapbox=document.getElementById('mapbox');
 // 표시 텍스트: 지원율이 있으면 %, 없으면 정원(명)
-const pinText=d=>S.view==='T'?x2(d.ratio):S.view==='U'?x2(d.sch.rr):S.view==='R'&&d.rate!=null?Math.round(d.rate*100)+'%':quota(d)+'명';
+const pinText=d=>S.view==='G'?x2(gval(d)):S.view==='T'?x2(d.ratio):S.view==='U'?x2(d.sch.rr):S.view==='R'&&d.rate!=null?Math.round(d.rate*100)+'%':quota(d)+'명';
 const tw=t=>[...t].reduce((a,c)=>a+(/[가-힣]/.test(c)?12.5:7.4),0);
-const pinFill=d=>S.sel===d.key?'var(--ink)':S.view==='I'||S.view==='D'?'var(--blue)':val(d)==null?'var(--pin)':val(d)>=1?'var(--blue)':'var(--orange)';
+const pinFill=d=>S.sel===d.key?'var(--ink)':S.view==='I'||S.view==='D'||S.view==='G'?'var(--blue)':val(d)==null?'var(--pin)':val(d)>=1?'var(--blue)':'var(--orange)';
 const pinInk=d=>S.sel===d.key?'var(--bg)':S.view==='R'&&d.rate==null?'var(--ink)':'#fff';
 // 화면 거리 기준으로 가까운 병원을 묶는다 (지도 서비스의 마커 클러스터링)
 const R0=()=>innerWidth<600?40:46;
@@ -729,7 +752,7 @@ function marks(){
       el.append('rect').attr('x',-w/2).attr('y',-h/2).attr('width',w).attr('height',h).attr('rx',h/2).attr('fill',pinFill(d));
       el.append('text').attr('dy','.35em').attr('fill',pinInk(d)).text(t);
       el.on('click',()=>{hideTip();open(d.key,false);}).on('keydown',e=>{if(e.key==='Enter')open(d.key,false);})
-        .on('mousemove',e=>showTip(e,d.name+(S.view==='U'?` · ${d.sch.full} 정원 ${d.sch.seats} · 레지던트 합계 ${d.sch.r}`:S.view==='T'?` · 레지던트 ${d.r} · 인턴 ${d.iq}`:S.view==='R'&&d.rate!=null?` · 정원 ${d.r} · 지원 ${d.apN}`:`${S.view==='D'&&S.dept?' · '+dn(S.dept):''} · 정원 ${quota(d)}${dap(d)?` · 지원 ${dap(d)[0]}`:''}`)))
+        .on('mousemove',e=>showTip(e,d.name+(S.view==='G'?` · ${GRP[S.grp][0]} ${S.base==='I'?`${gq(d)} · 인턴 ${d.iq}`:`${sgq(d.sch)} · ${d.sch.full} 정원 ${d.sch.seats}`}`:S.view==='U'?` · ${d.sch.full} 정원 ${d.sch.seats} · 레지던트 합계 ${d.sch.r}`:S.view==='T'?` · 레지던트 ${d.r} · 인턴 ${d.iq}`:S.view==='R'&&d.rate!=null?` · 정원 ${d.r} · 지원 ${d.apN}`:`${S.view==='D'&&S.dept?' · '+dn(S.dept):''} · 정원 ${quota(d)}${dap(d)?` · 지원 ${dap(d)[0]}`:''}`)))
         .on('mouseleave',hideTip);
       boxes.push([p.x-w/2,p.y-h/2,p.x+w/2,p.y+h/2]);
       p.w=w;
@@ -760,6 +783,7 @@ function key(){document.getElementById('key').innerHTML=S.view==='R'
   ?'<span><i style="background:var(--blue)"></i>정원 이상</span><span><i style="background:var(--orange)"></i>미달</span><span><i style="background:var(--pin);box-shadow:inset 0 0 0 1.5px var(--grey)"></i>미공개 · 정원</span><span><i class="c"></i>병원 묶음</span>'
   :S.view==='U'?'<span><i style="background:var(--blue)"></i>의대 정원 이상</span><span><i style="background:var(--orange)"></i>의대 정원보다 적음</span><span><i class="c"></i>병원 묶음</span>'
   :S.view==='T'?'<span><i style="background:var(--blue)"></i>인턴 정원 이상</span><span><i style="background:var(--orange)"></i>인턴보다 적음</span><span><i class="c"></i>병원 묶음</span>'
+  :S.view==='G'?`<span><i style="background:var(--blue)"></i>${GRP[S.grp][0]} 정원 ÷ ${S.base==='I'?'인턴':'의대'} 정원</span><span><i class="c"></i>병원 묶음</span>`
   :'<span><i style="background:var(--blue)"></i>'+(S.view==='D'?(S.dept?esc(dn(S.dept)):'레지던트')+' 정원':'인턴 정원')+'</span><span><i class="c"></i>숫자 = 병원 묶음</span>';}
 
 /* panel */
@@ -770,6 +794,7 @@ const root=document.documentElement,big=document.getElementById('big'),cardEl=do
 function card(){
   const h=S.full&&S.sel?H.find(x=>x.key===S.sel):null;cardEl.classList.toggle('on',!!h);if(!h){cardEl.innerHTML='';return;}
   const a=dap(h),f=S.view==='D'&&S.dept?[[h.d[S.dept]?h.d[S.dept].q+'명':'—',dn(S.dept)+' 정원'],[a?a[0]+'명':'미공개','지원자']]
+    :S.view==='G'&&quota(h)?[[x2(gval(h)),S.base==='I'?'인턴 대비':'의대 정원 대비'],[S.base==='I'?gq(h):sgq(h.sch),GRP[S.grp][0]+' 정원'],S.base==='I'?[h.iq,'인턴 정원']:[h.sch.seats,h.sch.full+' 정원']]
     :S.view==='T'?[[x2(h.ratio),'인턴 대비'],[h.r,'레지던트 정원'],[h.iq||'—','인턴 정원']]
     :S.view==='U'&&h.sch?[[x2(h.sch.rr),'의대 정원 대비'],[h.sch.r,'레지던트 합계'],[h.sch.seats,h.sch.full+' 정원']]
     :S.view==='I'?[[h.iq||'—','인턴 정원'],[h.r||'—','레지던트 정원']]
@@ -812,10 +837,45 @@ function gapChart(){
     <p class="gr" id="gr" aria-live="polite">${GR0}</p>
     <p class="dnote">세로 막대는 지원자 합계를 모집인원 합계로 나눈 값이에요. 지원자 수가 기사에 나온 ${a.length}곳만 비교한 거라 전체 병원의 지원율보다 높게 나와요. <a href="https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1492831&mid=a10503010100&nPage=1&tag=">보건복지부 발표</a>로는 전기 142곳 기준 수도권 125.6%, 비수도권 76.5%예요.</p></section>`;
 }
+// 바이탈·마이너: 정원을 2지망 가능 여부로 나눠 인턴·의대 정원과 비교한다
+function groupView(v,all,rows){
+  const I=S.base==='I',free=S.reg==='전체'&&!S.q,sc=SCH.filter(s=>s.hs.some(h=>v.includes(h)));
+  // 졸업생은 전국으로 흩어지므로 전국은 모든 병원을, 지역은 그 지역 의대의 병원만 센다
+  const pool=I||free?all:sc.flatMap(s=>s.hs),den=I?d3.sum(all,h=>h.iq):d3.sum(free?SCH:sc,s=>s.seats);
+  const sum=ks=>d3.sum(pool,h=>d3.sum(ks,k=>h.d[k]?h.d[k].q:0)),rest=Object.keys(NAMES).filter(k=>!GRP.V[1].includes(k)&&!GRP.M[1].includes(k)&&H.some(h=>h.d[k]));
+  const parts=[['V','바이탈',GRP.V[1]],['M','마이너',GRP.M[1]],['','그 외',rest]].map(([g,n,ks])=>({g,n,t:sum(ks),w:sum(ks.filter(k=>TWO.has(k)))})),mx=d3.max(parts,p=>p.t)||1;
+  const tot=sum(GRP[S.grp][1]),two=sum([...TWO]),who=I?'인턴':'의대 정원',nm=ks=>ks.map(k=>esc(dn(k))).join(', ');
+  const src=k=>`<a href="${esc(SRC[k][1])}">${esc(SRC[k][0])}</a>`;
+  const lf=GRP.W[1].map(k=>{const a=all.filter(h=>leftOf(h,k)!=null);return {k,n:d3.sum(a,h=>leftOf(h,k)),c:a.length,u:a.filter(h=>leftOf(h,k)>0).length};}).filter(x=>x.c).sort((a,b)=>b.n-a.n),lx=d3.max(lf,x=>x.n)||1;
+  const sr=[...sc].filter(s=>sgq(s)).sort((a,b)=>sgq(b)/b.seats-sgq(a)/a.seats),sx=d3.max(sr,s=>sgq(s)/s.seats)||1;
+  return `<div class="pills sub" role="group" aria-label="비교 기준"><button class="pill" data-b="I" aria-pressed="${I}">인턴 대비</button><button class="pill" data-b="U" aria-pressed="${!I}">졸업생 대비</button></div>
+  <section class="gap gbox"><h3>${I?'인턴':'의대 졸업생'} 1명당 레지던트 자리</h3>
+    ${parts.map(p=>`<div class="gb"><span>${p.n}</span><span class="trk">${p.w?`<i style="width:${p.w/mx*100}%"></i>`:''}${p.t>p.w?`<i class="one" style="width:${(p.t-p.w)/mx*100}%"></i>`:''}</span><b>${den?x2(p.t/den):'—'}</b><span class="sm">${p.t.toLocaleString()}자리</span></div>`).join('')}
+    <div class="gk"><span><i></i>2지망 가능 ${two.toLocaleString()}</span><span><i class="one"></i>1지망만 ${(d3.sum(parts,p=>p.t)-two).toLocaleString()}</span><span>${who} ${den.toLocaleString()}명</span></div>
+    <p class="dnote">2지망은 같은 병원 1지망에 떨어졌을 때 갈 수 있는 자리예요. 마이너는 모두 1지망으로만 뽑아요.${I?'':' 졸업생 수는 의대 정원(2024학년도 입학정원)으로 대신했어요.'}</p>
+    <details><summary>과목을 나눈 기준</summary>
+      <p class="dnote"><b>바이탈</b> ${nm(GRP.V[1])}. 정부가 지원하는 필수의료 8개 과목이에요 · ${src('o93')}</p>
+      <p class="dnote"><b>마이너</b> ${nm(GRP.M[1])}. 공식 분류가 없어 직접 골랐어요.</p>
+      <p class="dnote"><b>그 외</b> ${nm(rest)}</p>
+      <p class="dnote"><b>2지망 가능</b> ${nm(GRP.W[1])}. 2026년도 전국 기준이에요 · ${src('o91')}. 2027년도 전국 목록은 공개된 자료를 찾지 못했고, 병원마다 달라요. 예를 들어 ${src('o92')}에는 내과·병리과·진단검사의학과가 빠져 있고, ${src('o94')}에는 내과 2지망이 있어요.</p></details>
+  </section>
+  <div class="pills sub" role="group" aria-label="과목 묶음">${Object.entries(GRP).map(([g,x])=>`<button class="pill" data-g="${g}" aria-pressed="${S.grp===g}">${x[0]}</button>`).join('')}</div>
+  <div class="stats"><div><b>${den?x2(tot/den):'—'}</b><span>${I?'인턴':'의대'} 정원 대비</span></div><div><b>${tot.toLocaleString()} / ${den.toLocaleString()}</b><span>${GRP[S.grp][0]} / ${who}</span></div></div>
+  ${S.grp==='W'&&lf.length?`<h3>전기 지원 뒤 남은 자리</h3><p class="dnote" style="margin-top:0">기사에 지원자 수가 나온 병원만 더했어요. 실제로는 더 많고, 2지망·추가모집 합격은 반영되지 않았어요. 오른쪽은 미달 병원 / 공개 병원이에요. 과목을 누르면 병원이 나와요.</p>
+  <div class="dchart lft">${lf.map(x=>`<button data-d="${x.k}" aria-label="${esc(dn(x.k))} 남은 자리 ${x.n}, 공개 ${x.c}곳 중 ${x.u}곳 미달"><span class="dl1">${esc(dn(x.k))}</span><span class="trk"><i style="width:${x.n/lx*100}%"></i></span><b>${x.n}자리</b><span class="sm">${x.u}/${x.c}곳</span></button>`).join('')}</div>`:''}
+  ${I?`<div class="bar"><span>정렬 <select id="sort" aria-label="정렬">${[['ratio','비율 높은 순'],['quota','정원 많은 순'],['name','이름 순']].map(([k,t])=>`<option value="${k}"${k===S.sort?' selected':''}>${t}</option>`).join('')}</select></span><span>인턴을 뽑는 ${rows.length}곳</span></div>
+  <div class="grid">${rows.slice(0,S.shown).map(h=>{const l=S.grp==='W'&&left(h);return `<button class="item" data-k="${esc(h.key)}"><span class="tag">${esc(h.reg)}</span><span class="big">${x2(gval(h))}</span><span class="nm">${esc(h.name)}</span><span class="nums"><span><small>정원</small>${gq(h)}</span>${S.grp==='W'?`<span><small>남은 자리</small>${l?l.n+(l.c<l.t?'+':''):'—'}</span>`:`<span><small>인턴</small>${h.iq}</span>`}</span></button>`;}).join('')}</div>
+  ${rows.length>S.shown?`<button class="more" id="more">${rows.length-S.shown}곳 더 보기</button>`:''}`
+  :`<h3>의대별 ${GRP[S.grp][0]} 정원</h3><p class="dnote" style="margin-top:0">자교 병원의 정원을 더해 의대 정원으로 나눴어요. 의대를 누르면 병원 상세가 열려요.</p>
+  <div class="dchart uni">${sr.map(s=>`<button data-s="${esc(s.name)}" aria-label="${esc(s.full)} ${x2(sgq(s)/s.seats)}"><span class="dl1">${esc(s.name)}</span><span class="trk"><i style="width:${sgq(s)/s.seats/sx*100}%"></i></span><b>${x2(sgq(s)/s.seats)}</b><span class="sm">${sgq(s)} / ${s.seats}</span></button>`).join('')||'<p class="dnote">조건에 맞는 의대가 없어요.</p>'}</div>`}`;
+}
+// 병원 상세의 묶음별 비교
+const groupRows=h=>h.r?`<h3>바이탈·마이너 정원</h3><div class="gd"><span></span><span>정원</span><span>인턴 대비</span><span>${h.sch?'의대 정원 대비':''}</span>${Object.keys(GRP).map(g=>`<span>${GRP[g][0]}</span><b>${gq(h,g)}</b><span>${h.iq?x2(gq(h,g)/h.iq):'—'}</span><span>${h.sch?x2(sgq(h.sch,g)/h.sch.seats):''}</span>`).join('')}</div>
+  <p class="dnote unote">${(l=>l?`2지망 가능과 중 지원자 수가 나온 ${l.c}개 과목에서 전기 지원 뒤 ${l.n}자리가 남았어요. `:'')(left(h))}2지망 가능과는 바이탈·그 외와 겹치고, 병원마다 실제 목록이 달라요.${h.sch&&h.sch.hs.length>1?` 의대 정원 대비는 ${esc(h.sch.full)}의 병원 ${h.sch.hs.length}곳을 더한 값이에요.`:''}</p>`:'';
 const GR0='점 하나가 병원 하나예요. 누르면 상세가 열려요.';
 function browse(){
   const v=list(),known=v.filter(h=>h.rate!=null),tq=d3.sum(v,quota);
-  const rows=[...v].sort(S.sort==='rate'&&S.view==='R'?(a,b)=>(b.rate??-1)-(a.rate??-1)||quota(b)-quota(a):S.sort==='ratio'&&S.view==='T'?(a,b)=>b.ratio-a.ratio||b.r-a.r:S.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):(a,b)=>quota(b)-quota(a));
+  const rows=[...v].sort(S.sort==='rate'&&S.view==='R'?(a,b)=>(b.rate??-1)-(a.rate??-1)||quota(b)-quota(a):S.sort==='ratio'&&S.view==='T'?(a,b)=>b.ratio-a.ratio||b.r-a.r:S.sort==='ratio'&&S.view==='G'?(a,b)=>gval(b)-gval(a)||quota(b)-quota(a):S.sort==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):(a,b)=>quota(b)-quota(a));
   const regs=['전체',...new Set(H.map(h=>h.reg))];
   // 합계 비율은 한쪽만 뽑는 병원까지 넣어 지역 전체 정원으로 계산한다
   const all=H.filter(h=>(S.reg==='전체'||h.reg===S.reg)&&(!S.q||h.full.includes(S.q)||h.key.includes(S.q))),tR=d3.sum(all,h=>h.r),tI=d3.sum(all,h=>h.iq);
@@ -826,19 +886,20 @@ function browse(){
   const tag=h=>S.view==='D'?`<span class="tag">${esc(h.reg)}${h.d[S.dept].late?' · 후기모집':''}${h.d[S.dept].flex?' · 탄력가능':''}</span>`:S.view==='T'?`<span class="tag ${h.ratio>=1?'up':'down'}">${esc(h.reg)} · ${cmp(h)}</span>`:S.view!=='R'?`<span class="tag">${esc(h.reg)}</span>`:h.rate==null?`<span class="tag">${esc(h.reg)} · ${h.late?'후기모집':'지원자 미공개'}</span>`:`<span class="tag ${h.rate>=1?'up':'down'}">${esc(h.reg)} · ${h.rate>=1?'정원 초과':'미달'}</span>`;
   body.innerHTML=`
     ${S.view==='D'&&S.dept?'<button class="back dall" id="dall">← 과목 전체</button>':''}
-    <h1>${S.reg==='전체'?'전국':esc(S.reg)} ${S.view==='D'?(S.dept?esc(dn(S.dept)):'과목별 정원'):U?'의대와 수련병원':'수련병원'}</h1>
-    <p class="lede">2027년도 상반기 ${S.view==='D'?'레지던트 1년차 모집':S.view==='T'?'인턴 정원 대비 레지던트 1년차 정원':U?'의대 정원 대비 자교 병원 레지던트 1년차 정원':S.view==='R'?'레지던트 1년차 모집':'인턴 모집'}</p>
+    <h1>${S.reg==='전체'?'전국':esc(S.reg)} ${S.view==='D'?(S.dept?esc(dn(S.dept)):'과목별 정원'):U?'의대와 수련병원':S.view==='G'?'바이탈·마이너':'수련병원'}</h1>
+    <p class="lede">2027년도 상반기 ${S.view==='G'?'레지던트 1년차 정원과 인턴·졸업생 수 비교':S.view==='D'?'레지던트 1년차 모집':S.view==='T'?'인턴 정원 대비 레지던트 1년차 정원':U?'의대 정원 대비 자교 병원 레지던트 1년차 정원':S.view==='R'?'레지던트 1년차 모집':'인턴 모집'}</p>
     <div class="pills">
       <button class="pill" data-v="R" aria-pressed="${S.view==='R'}">레지던트</button>
       <button class="pill" data-v="I" aria-pressed="${S.view==='I'}">인턴</button>
       <button class="pill" data-v="D" aria-pressed="${S.view==='D'}">과목별</button>
       <button class="pill" data-v="T" aria-pressed="${S.view==='T'}">인턴 대비 레지던트</button>
       <button class="pill" data-v="U" aria-pressed="${U}">의대 정원 대비</button>
+      <button class="pill" data-v="G" aria-pressed="${S.view==='G'}">바이탈·마이너</button>
       <select class="pill" id="reg" aria-label="지역">${regs.map(r=>`<option${r===S.reg?' selected':''}>${esc(r)}</option>`).join('')}</select>
       ${S.view==='D'?`<select class="pill" id="dept" aria-label="과목"><option value="">과목 전체</option>${Object.keys(NAMES).filter(k=>H.some(h=>h.d[k])).sort((a,b)=>dn(a).localeCompare(dn(b),'ko')).map(k=>`<option value="${k}"${k===S.dept?' selected':''}>${esc(dn(k))}</option>`).join('')}</select>`:''}
       ${S.view==='R'?`<button class="pill" id="only" aria-pressed="${S.only}">지원율 공개 병원만</button>`:''}
     </div>
-    <div class="stats">
+    ${S.view==='G'?groupView(v,all,rows):`<div class="stats">
       <div><b>${U?sc.length:v.length}</b><span>${U?'의대':'병원'}</span></div>
       ${U?`<div><b>${sc.length?x2(d3.sum(sc,s=>s.r)/d3.sum(sc,s=>s.seats)):'—'}</b><span>의대 정원 대비</span></div><div><b>${d3.sum(sc,s=>s.r).toLocaleString()} / ${d3.sum(sc,s=>s.seats).toLocaleString()}</b><span>레지던트 / 의대 정원</span></div>`:S.view==='T'?`<div><b>${tI?x2(tR/tI):'—'}</b><span>전체 정원 비율</span></div><div><b>${tR.toLocaleString()} / ${tI.toLocaleString()}</b><span>레지던트 / 인턴 정원</span></div>`:`<div><b>${tq.toLocaleString()}</b><span>${S.view==='D'?(S.dept?'정원':'레지던트 정원'):S.view==='R'?'레지던트 정원':'인턴 정원'}</span></div>
       ${S.view==='D'?(!S.dept?`<div><b>${deps.length}</b><span>과목</span></div>`:S.reg==='전체'&&!S.q?`<div><b>${tq?Math.round(cap/tq*100)+'%':'—'}</b><span>수도권 정원 비중</span></div>`:`<div><b>${nat?pct(tq/nat):'—'}</b><span>전국 정원 중 비중</span></div>`):S.view==='R'?`<div><b>${known.length?pct(d3.sum(known,h=>h.apN)/d3.sum(known,h=>h.apM)):'—'}</b><span>전기 지원율 · 공개 ${known.length}곳</span></div>`:`<div><b>2월 1일</b><span>원서 접수 시작</span></div>`}`}
@@ -861,7 +922,7 @@ function browse(){
         <span class="nm">${esc(h.name)}</span>
         <span class="nums">${S.view==='D'?`<span><small>지원</small>${dap(h)?dap(h)[0]+(dap(h)[2]?` / 모집 ${dap(h)[2]}`:''):'—'}</span>`:S.view==='T'?`<span><small>레지던트</small>${h.r}</span><span><small>인턴</small>${h.iq}</span>`:`<span><small>정원</small>${quota(h)}</span><span><small>지원</small>${S.view==='R'?h.apN??h.late?.[1]??'—':'—'}</span>`}</span>
       </button>`).join('')}</div>
-    ${rows.length>S.shown?`<button class="more" id="more">${rows.length-S.shown}곳 더 보기</button>`:''}`}`;
+    ${rows.length>S.shown?`<button class="more" id="more">${rows.length-S.shown}곳 더 보기</button>`:''}`}`}`;
 }
 // 자교 의대: 정원 대비 자리 수와 자교 출신 비율
 function school(h){
@@ -892,6 +953,7 @@ function detail(){
         :h.rE?`<div class="src">병원 전체 레지던트 전기 지원자 수는 아직 공개된 기사가 없어요.</div>`:''}
       ${h.late?`<div class="ratio"><span>후기모집 지원율</span><span><b class="${h.late[1]>=h.late[0]?'up':'down'}">${pct(h.late[1]/h.late[0])}</b> <span class="sm">${h.late[0]}명 모집 · ${h.late[1]}명 지원</span></span></div><div class="src"><a href="${esc(SRC.dml[1])}">${esc(SRC.dml[0])}</a></div>`:''}
       <div class="ratio"><span>인턴 정원 대비 레지던트 정원</span>${h.ratio==null?`<span class="sm">${h.iq?'레지던트를 뽑지 않아요':'인턴을 따로 뽑지 않아요'}</span>`:`<span><b class="${h.ratio>=1?'up':'down'}">${x2(h.ratio)}</b> <span class="sm">전국 ${x2(d3.sum(H,x=>x.r)/d3.sum(H,x=>x.iq))}</span></span>`}</div>
+      ${groupRows(h)}
       ${h.sch?school(h):''}
       ${depts.length?(()=>{const da=DAPPLY[h.key]||{},used=[...new Set(Object.values(da).map(v=>v[1]))],cal=Object.values(da).some(v=>v[3]);
         const n=Object.keys(da).length;
@@ -916,8 +978,10 @@ function open(key,fly){
 }
 body.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.v){S.view=t.dataset.v;S.sort=S.view==='R'?'rate':S.view==='T'?'ratio':S.sort==='name'?'name':'quota';S.shown=24;render();}
-  else if(t.id==='dall'||t.dataset.d){S.dept=t.dataset.d||null;S.shown=24;S.sort='quota';render();document.querySelector('aside').scrollTop=0;if(narrow.matches)mapbox.scrollIntoView({behavior:'smooth'});}
+  if(t.dataset.v){S.view=t.dataset.v;S.sort=S.view==='R'?'rate':S.view==='T'||S.view==='G'?'ratio':S.sort==='name'?'name':'quota';S.shown=24;render();}
+  else if(t.id==='dall'||t.dataset.d){S.view='D';S.dept=t.dataset.d||null;S.shown=24;S.sort='quota';render();document.querySelector('aside').scrollTop=0;if(narrow.matches)mapbox.scrollIntoView({behavior:'smooth'});}
+  else if(t.dataset.g){S.grp=t.dataset.g;S.shown=24;render();}
+  else if(t.dataset.b){S.base=t.dataset.b;S.shown=24;render();}
   else if(t.dataset.s){const s=SCH.find(x=>x.name===t.dataset.s);open([...s.hs].sort((a,b)=>b.r-a.r)[0].key,false);zoomTo(s.hs);}
   else if(t.id==='only'){S.only=!S.only;render();}
   else if(t.id==='more'){S.shown+=40;render();}
